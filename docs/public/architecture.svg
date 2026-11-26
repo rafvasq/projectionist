@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" width="920" height="380" role="img" aria-label="Projectionist Architecture">
+  <defs>
+    <style>
+      .sans { font-family: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .cap { font-size: 9.5px; font-weight: 500; letter-spacing: 0.12em; fill: #8a867e; }
+      .title { font-size: 12.5px; font-weight: 500; letter-spacing: -0.01em; fill: #18181b; }
+      .sub { font-size: 10.5px; fill: #78756f; }
+      .num { font-size: 10px; fill: #a39e93; }
+      .edge { font-size: 9.5px; letter-spacing: 0.04em; fill: #78756f; }
+    </style>
+
+    <pattern id="dot-grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="0.65" fill="#e6e3dc"/>
+    </pattern>
+
+    <marker id="chev-ink" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1.75 1.5 L 6.5 4 L 1.75 6.5" fill="none" stroke="#27272a" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="chev-muted" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1.75 1.5 L 6.5 4 L 1.75 6.5" fill="none" stroke="#8a867e" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Warm Alabaster Canvas + Subtle Architectural Dot Grid -->
+  <rect x="0.5" y="0.5" width="919" height="379" rx="10" fill="#faf9f6" stroke="#e6e3dc"/>
+  <rect x="1" y="1" width="918" height="378" rx="10" fill="url(#dot-grid)"/>
+
+  <!-- ==================== COLUMN 1 TOP: CHANNELS (y: 36..242) ==================== -->
+  <rect x="36" y="36" width="168" height="206" rx="7" fill="#f3f1ec" stroke="#e2dfd7"/>
+  <text x="50" y="57" class="mono cap">CHANNELS</text>
+
+  <!-- Telegram -->
+  <rect x="48" y="68" width="144" height="46" rx="4.5" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="60" y="88" class="sans title">Telegram</text>
+  <text x="60" y="103" class="sans sub">long-poll · buttons</text>
+
+  <!-- Discord -->
+  <rect x="48" y="124" width="144" height="46" rx="4.5" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="60" y="144" class="sans title">Discord</text>
+  <text x="60" y="159" class="sans sub">DM gateway · buttons</text>
+
+  <!-- WhatsApp -->
+  <rect x="48" y="180" width="144" height="46" rx="4.5" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="60" y="200" class="sans title">WhatsApp</text>
+  <text x="60" y="215" class="sans sub">Twilio webhook</text>
+
+  <!-- ==================== COLUMN 1 BOTTOM: SOURCES (y: 272..344) ==================== -->
+  <rect x="36" y="272" width="168" height="72" rx="7" fill="#f3f1ec" stroke="#e2dfd7"/>
+  <text x="50" y="292" class="mono cap">SOURCES</text>
+  <text x="192" y="292" text-anchor="end" class="mono num">links · lists</text>
+
+  <rect x="48" y="301" width="144" height="30" rx="4" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="120" y="320" text-anchor="middle" class="sans" font-size="11.5" font-weight="500" fill="#27272a">Letterboxd</text>
+
+  <!-- ==================== CENTER TOP: CHAT CORE (y: 36..242) ==================== -->
+  <rect x="284" y="36" width="352" height="206" rx="7" fill="#ffffff" stroke="#cfcac0"/>
+
+  <!-- Core Header Bar -->
+  <circle cx="304" cy="55.5" r="2.5" fill="#b07d4f"/>
+  <text x="314" y="59" class="mono" font-size="10" font-weight="600" letter-spacing="0.1em" fill="#18181b">CHAT CORE</text>
+  <rect x="536" y="46" width="84" height="19" rx="4" fill="#f6f5f1" stroke="#e4e1da"/>
+  <text x="578" y="58.5" text-anchor="middle" class="mono" font-size="9" fill="#57554f">SQLite · WAL</text>
+  <line x1="284" y1="74" x2="636" y2="74" stroke="#ece9e2"/>
+
+  <!-- 01 Requests -->
+  <text x="302" y="98" class="mono num">01</text>
+  <text x="326" y="98" class="sans title">Requests</text>
+  <text x="326" y="115" class="sans sub">Plain-language search, confirmation, TV seasons</text>
+  <line x1="302" y1="129" x2="618" y2="129" stroke="#f0ede6"/>
+
+  <!-- 02 Collections -->
+  <text x="302" y="153" class="mono num">02</text>
+  <text x="326" y="153" class="sans title">Collections</text>
+  <text x="326" y="170" class="sans sub">List imports, Plex home pin, arrival progress</text>
+  <line x1="302" y1="184" x2="618" y2="184" stroke="#f0ede6"/>
+
+  <!-- 03 Commands & Roles -->
+  <text x="302" y="208" class="mono num">03</text>
+  <text x="326" y="208" class="sans title">Commands &amp; Roles</text>
+  <text x="326" y="225" class="mono" font-size="10" fill="#78756f">/keep · /drop · /downloads · /status</text>
+
+  <!-- ==================== CENTER BOTTOM: PLUGINS (y: 272..344) ==================== -->
+  <rect x="284" y="272" width="352" height="72" rx="7" fill="#f5f3ee" stroke="#d5d0c6" stroke-dasharray="3.5 3"/>
+  <text x="300" y="292" class="mono cap">PLUGINS</text>
+  <text x="620" y="292" text-anchor="end" class="mono num">optional · cron</text>
+
+  <rect x="300" y="301" width="100" height="30" rx="4" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="350" y="320" text-anchor="middle" class="sans" font-size="11.5" font-weight="500" fill="#27272a">Cleaner</text>
+
+  <rect x="410" y="301" width="100" height="30" rx="4" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="460" y="320" text-anchor="middle" class="sans" font-size="11.5" font-weight="500" fill="#27272a">Curator</text>
+
+  <rect x="520" y="301" width="100" height="30" rx="4" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="570" y="320" text-anchor="middle" class="sans" font-size="11.5" font-weight="500" fill="#27272a">Digest</text>
+
+  <!-- ==================== COLUMN 3: CLIENTS (y: 36..344) ==================== -->
+  <rect x="716" y="36" width="168" height="308" rx="7" fill="#f3f1ec" stroke="#e2dfd7"/>
+  <text x="730" y="57" class="mono cap">CLIENTS</text>
+
+  <rect x="728" y="68" width="144" height="54" rx="4.5" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="740" y="92" class="sans title">Plex</text>
+  <text x="740" y="108" class="sans sub">library · home rows</text>
+
+  <rect x="728" y="136" width="144" height="54" rx="4.5" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="740" y="160" class="sans title">Overseerr</text>
+  <text x="740" y="176" class="sans sub">search · requests</text>
+
+  <rect x="728" y="204" width="144" height="54" rx="4.5" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="740" y="228" class="sans title">Radarr · Sonarr</text>
+  <text x="740" y="244" class="sans sub">downloads · cleanup</text>
+
+  <rect x="728" y="272" width="144" height="54" rx="4.5" fill="#ffffff" stroke="#e6e3dc"/>
+  <text x="740" y="296" class="sans title">Gemini / Ollama</text>
+  <text x="740" y="312" class="sans sub">intent · curation</text>
+
+  <!-- ==================== CONNECTORS ==================== -->
+  <!-- Channels <-> Chat Core -->
+  <line x1="209" y1="118" x2="279" y2="118" stroke="#27272a" stroke-width="1.1" marker-start="url(#chev-ink)" marker-end="url(#chev-ink)"/>
+  <rect x="225" y="100" width="38" height="13" rx="2" fill="#faf9f6"/>
+  <text x="244" y="110" text-anchor="middle" class="mono edge">chat</text>
+
+  <!-- Sources -> Chat Core (02 Collections) -->
+  <circle cx="204" cy="316" r="2" fill="#f3f1ec" stroke="#8a867e" stroke-width="1"/>
+  <path d="M 206 316 L 244 316 L 244 162 L 279 162" fill="none" stroke="#8a867e" stroke-width="1" stroke-dasharray="3 2.5" marker-end="url(#chev-muted)"/>
+  <rect x="225" y="226" width="38" height="13" rx="2" fill="#faf9f6"/>
+  <text x="244" y="236" text-anchor="middle" class="mono edge">urls</text>
+
+  <!-- Plugins -> Chat Core -->
+  <circle cx="460" cy="272" r="2" fill="#faf9f6" stroke="#8a867e" stroke-width="1"/>
+  <line x1="460" y1="270" x2="460" y2="246" stroke="#8a867e" stroke-width="1" stroke-dasharray="2.5 2.5" marker-end="url(#chev-muted)"/>
+  <rect x="466" y="252" width="38" height="12" rx="2" fill="#faf9f6"/>
+  <text x="485" y="261" text-anchor="middle" class="mono edge">hooks</text>
+
+  <!-- Chat Core -> Clients -->
+  <circle cx="636" cy="116" r="2" fill="#ffffff" stroke="#27272a" stroke-width="1.1"/>
+  <line x1="638" y1="116" x2="711" y2="116" stroke="#27272a" stroke-width="1.1" marker-end="url(#chev-ink)"/>
+  <rect x="661" y="99" width="30" height="13" rx="2" fill="#faf9f6"/>
+  <text x="676" y="109" text-anchor="middle" class="mono edge">api</text>
+
+  <!-- Clients (Overseerr) -> Chat Core -->
+  <circle cx="716" cy="163" r="2" fill="#f3f1ec" stroke="#8a867e" stroke-width="1"/>
+  <line x1="714" y1="163" x2="641" y2="163" stroke="#8a867e" stroke-width="1" stroke-dasharray="3 2.5" marker-end="url(#chev-muted)"/>
+  <rect x="650" y="168" width="52" height="13" rx="2" fill="#faf9f6"/>
+  <text x="676" y="178" text-anchor="middle" class="mono edge">webhook</text>
+
+  <!-- Plugins -> Clients -->
+  <circle cx="636" cy="308" r="2" fill="#f5f3ee" stroke="#8a867e" stroke-width="1"/>
+  <line x1="638" y1="308" x2="711" y2="308" stroke="#8a867e" stroke-width="1" stroke-dasharray="3 2.5" marker-end="url(#chev-muted)"/>
+  <rect x="659" y="291" width="34" height="13" rx="2" fill="#faf9f6"/>
+  <text x="676" y="301" text-anchor="middle" class="mono edge">cron</text>
+</svg>

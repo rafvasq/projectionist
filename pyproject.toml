@@ -1,0 +1,18 @@
+[project]
+name = "projectionist"
+version = "1.0.0"
+description = "Chat-driven Plex library, requests, Letterboxd collections, and retention daemon"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+norecursedirs = ["scratch", ".venv", ".git", "data"]
+python_files = ["test_*.py"]
+addopts = "-m 'not integration and not live_llm'"
+markers = [
+    "integration: tests that interact with external live services like Overseerr",
+    "live_llm: tests that call live external LLM APIs",
+]

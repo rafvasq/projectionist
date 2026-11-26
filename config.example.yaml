@@ -1,0 +1,108 @@
+plex:
+  url: "http://192.168.1.X:32400"
+  # When running in Docker on the same machine as Plex, use:
+  # url: "http://host.docker.internal:32400"
+  token: ""
+  library: "Movies"
+  tv_library: "TV Shows"
+
+overseerr:
+  url: "http://192.168.1.X:5055"
+  api_key: ""
+  # Shared secret for the /overseerr webhook (required). Set the same value as the
+  # "Authorization Header" in Overseerr > Settings > Notifications > Webhook.
+  # Generate one with: python -c "import secrets; print(secrets.token_urlsafe(32))"
+  webhook_secret: ""
+
+radarr:
+  url: "http://192.168.1.X:7878"
+  api_key: ""
+
+sonarr:
+  url: "http://192.168.1.X:8989"
+  api_key: ""
+
+ai:
+  provider: gemini        # gemini | ollama
+
+  # Gemini
+  model: "gemini-3.5-flash-lite"
+  api_key: ""
+
+  # Ollama (local, self-hosted — uncomment and set provider: ollama above)
+  # model: "llama3"
+  # base_url: "http://ollama:11434"  # use http://localhost:11434 outside Docker
+
+# Who may use Projectionist across any enabled channel.
+# Admins can run slash commands (/keep, /drop, /status, ...) and import Letterboxd lists,
+# and receive cleaner summaries and operational alerts.
+# Users can request movies/shows, paste Letterboxd film links, and receive availability & digest notices.
+# Send `/id` to your Telegram or Discord bot to discover your numeric user ID.
+users:
+  - id: "telegram:123456789"
+    role: admin
+  # - id: "discord:987654321012345678"
+  #   role: user
+  # - id: "whatsapp:+12345678900"
+  #   role: admin
+
+channels:
+  telegram:
+    enabled: false
+    bot_token: ""           # or env TELEGRAM_BOT_TOKEN
+
+  discord:
+    enabled: false
+    bot_token: ""           # or env DISCORD_BOT_TOKEN
+    allow_bang_commands: true
+
+  whatsapp:
+    enabled: false
+    twilio_account_sid: ""
+    twilio_auth_token: ""
+    twilio_phone_number: "" # e.g. "whatsapp:+14155238886"
+    # Behind a reverse proxy or tunnel (e.g. `docker compose --profile whatsapp up -d`),
+    # set this to the public base URL Twilio calls, with no path:
+    # public_url: "https://bot.example.com"
+    # Local development only: skip Twilio signature verification.
+    # verify_signature: false
+    # Optional Meta Content Template SIDs for messages sent outside the 24-hour window:
+    templates:
+      availability: ""
+      new_collection: ""
+      cleaner: ""
+      digest: ""
+
+collections:
+  sync_cron: "0 */6 * * *"  # periodic Plex reconciliation for tracked Letterboxd collections
+
+# Optional cron-driven plugins (each independently enabled)
+plugins:
+  cleaner:
+    enabled: false
+    cron: "0 4 * * 4"       # Thursdays at 4:00 AM
+    dry_run: true
+    include_tv: false       # also evaluate and remove idle TV series via Sonarr
+    grace_days: 30
+    max_deletions_per_run: 10
+    # Without `rules`, a movie is flagged when nobody added or watched it for this many days:
+    max_age_days: 120
+    # Or define custom rules (idle_days, added_days, last_watched_days with _gte or _lt):
+    # rules:
+    #   - name: idle
+    #     when:
+    #       idle_days_gte: 120
+    protect_tag: "Keep Forever"
+    leaving_soon_row: true
+    leaving_soon_limit: 25
+
+  curator:
+    enabled: false
+    cron: "0 3 * * 1"       # Mondays at 3:00 AM
+    count: 1                # number of AI-generated collections per run
+    max_results: 15         # max films per collection
+    cooldown_weeks: 3       # films surfaced recently won't reappear for this many weeks
+
+  digest:
+    enabled: false
+    cron: "0 12 * * 5"      # Fridays at 12:00 PM

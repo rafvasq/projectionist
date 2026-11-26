@@ -1,0 +1,45 @@
+# Config & secrets
+config.yaml
+config.*.yaml
+!config.example.yaml
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+
+# Python
+.coverage
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Claude Code & OS
+.claude/
+.DS_Store
+
+# Projectionist state data
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Temporary test scripts
+scratch/
+
+# Agent transcripts & swarm artifacts
+.agents/
+
+# VitePress build artifacts
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
