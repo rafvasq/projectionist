@@ -159,6 +159,7 @@ channels:
     templates:
       availability: ""
       new_collection: ""
+      cleaner: ""
       digest: ""
 
 collections:
@@ -171,11 +172,11 @@ plugins:
     dry_run: true
     include_tv: false
     grace_days: 30
-    max_deletions_per_run: 5
-    leaving_soon_limit: 20
+    max_deletions_per_run: 10
     max_age_days: 120
-    protected_collections:
-      - "Keep Forever"
+    protect_tag: "Keep Forever"
+    leaving_soon_row: true
+    leaving_soon_limit: 25
   curator:
     enabled: false
     cron: "0 3 * * 1"

@@ -17,6 +17,7 @@ channels:
     templates:
       availability: "HX..."
       new_collection: "HX..."
+      cleaner: "HX..."
       digest: "HX..."
 ```
 
@@ -55,6 +56,7 @@ WhatsApp blocks freeform outbound messages outside the 24-hour customer service 
 | --- | --- | --- |
 | `availability` | Requested movie or show becomes available on Plex | `{{1}}`: Title and year |
 | `new_collection` | Admin imports a new Letterboxd collection | `{{1}}`: Collection summary line |
+| `cleaner` | Cleaner finishes a run with deletions or newly flagged items | `{{1}}`: Inline run summary |
 | `digest` | Scheduled weekly digest | `{{1}}`: Inline movie list, `{{2}}`: Inline TV show list |
 
 Template variables are sanitized automatically to strip newlines, tabs, and repeated spaces that Meta's API rejects. If a template SID is omitted or Twilio returns an error, Projectionist falls back to a standard text message.

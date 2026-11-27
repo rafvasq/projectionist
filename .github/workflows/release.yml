@@ -22,16 +22,27 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify tag matches package version
+      - name: Verify tag version and extract release notes
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          python -c "import os, projectionist; expected = 'v' + projectionist.__version__; actual = os.environ['RELEASE_TAG']; assert actual == expected, f'Tag {actual} does not match projectionist.__version__ ({expected})'"
+          python -c "
+          import os, re, pathlib, projectionist
+          tag = os.environ['RELEASE_TAG']
+          expected = 'v' + projectionist.__version__
+          assert tag == expected, f'Tag {tag} does not match projectionist.__version__ ({expected})'
+          ver = projectionist.__version__
+          changelog = pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8') if pathlib.Path('CHANGELOG.md').exists() else ''
+          m = re.search(rf'^##\s+{re.escape(ver)}\b[^\n]*\n(.*?)(?=^##\s+|\Z)', changelog, flags=re.M | re.S)
+          notes = m.group(1).strip() if m else f'Projectionist {tag}'
+          pathlib.Path('release_notes.md').write_text(notes + '\n', encoding='utf-8')
+          "
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          name: Projectionist ${{ github.ref_name }}
+          body_path: release_notes.md
           files: |
             docker-compose.yml
             config.example.yaml

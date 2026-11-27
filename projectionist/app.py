@@ -29,6 +29,7 @@ from apscheduler.triggers.cron import CronTrigger
 from flask import Flask, Response, jsonify, request
 from waitress.server import create_server
 
+from projectionist import __version__
 from projectionist.channels import (
     Channel,
     DiscordChannel,
@@ -50,7 +51,6 @@ from projectionist.sources import Source
 
 logger = logging.getLogger(__name__)
 
-__version__ = "1.0.0"
 DEFAULT_COLLECTION_SYNC_CRON = "0 */6 * * *"
 MAX_WEBHOOK_BYTES = 1 * 1024 * 1024
 

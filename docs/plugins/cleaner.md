@@ -14,11 +14,11 @@ plugins:
     dry_run: true
     include_tv: false
     grace_days: 30
-    max_deletions_per_run: 5
-    leaving_soon_limit: 20
+    max_deletions_per_run: 10
     max_age_days: 120
-    protected_collections:
-      - "Keep Forever"
+    protect_tag: "Keep Forever"
+    leaving_soon_row: true
+    leaving_soon_limit: 25
 ```
 
 ::: warning Start in dry-run mode
@@ -27,32 +27,30 @@ plugins:
 
 ## Retention rules
 
-You can set a single `max_age_days` threshold or define a list of `rules` (evaluated as OR):
+You can set a single `max_age_days` threshold or define a list of named `rules` (each rule's `when` conditions must all match, and multiple rules combine as OR):
 
 ```yaml [config.yaml]
 plugins:
   cleaner:
     enabled: true
     rules:
-      - name: unwatched_stale
-        watched: false
-        idle_days: 120
-      - name: watched_low_rated
-        watched: true
-        idle_days: 60
-        rating_below: 7.0
-        rating_source: audience # audience or critic
+      - name: idle_long
+        when:
+          idle_days_gte: 120
+      - name: added_old_watched
+        when:
+          added_days_gte: 90
+          last_watched_days_gte: 60
 ```
 
-`idle_days` counts days since the item was last watched, or days since it was added if nobody has watched it.
+Supported `when` conditions are `idle_days_gte`, `idle_days_lt`, `added_days_gte`, `added_days_lt`, `last_watched_days_gte`, and `last_watched_days_lt`. `idle_days` counts days since the later of when the item was added and when it was last watched (unwatched items treat `last_watched_days` as infinite).
 
 ## Protection rules
 
 An item is never flagged or deleted when any of these apply:
 
-- It carries a `Keep Forever` or `keep` Plex label (from `/keep` or added directly in Plex).
-- It belongs to any collection listed in `protected_collections`.
-- It belongs to a tracked Letterboxd collection imported through Projectionist.
+- It carries a `Keep Forever` or `keep` Plex label (from `/keep`, from a list import, or added directly in Plex).
+- It carries a label or belongs to a Plex collection matching `protect_tag` (which accepts a single string or a list of names).
 
 Running `/keep <title>` on an item already queued in **Leaving Soon** rescues it from `flagged_movies` right away. Watching a queued item during its grace window also unqueues it on the next run if it no longer matches your retention rules.
 
