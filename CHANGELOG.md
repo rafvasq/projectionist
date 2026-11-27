@@ -3,18 +3,19 @@
 ## 1.0.0 (2026-11-27)
 
 ### Core & Architecture
-- Unified single-daemon runtime (`python -m projectionist`) powered by `Waitress`, in-process `APScheduler`, and an embedded SQLite WAL database (`data/projectionist.db`).
-- Multi-channel chat adapters (`projectionist/channels/`) supporting **Telegram** (long-polling + inline buttons), **Discord** (DM gateway + interactive buttons), and **WhatsApp** (Twilio webhook with fail-closed HMAC verification + Meta Content Template variables).
-- Role-based household access (`admin` and `user` roles) with `/id` self-discovery on Telegram and Discord and expiring 30-minute SQLite dialog states.
-- Pluggable external link and list `Source` protocol (`projectionist/sources/`) shipping with built-in **Letterboxd** film, short-link (`boxd.it`), and multi-page list imports, automatic Plex Home collection pinning, `Keep Forever` labeling, and live Overseerr arrival tracking.
-- Full movie and TV show parity across **Plex**, **Overseerr**, **Radarr**, and **Sonarr**, with direct REST integration for **Gemini** and **Ollama**.
+- Single-container Python daemon (`python -m projectionist`) with an in-process scheduler and embedded SQLite storage (`data/projectionist.db`).
+- Multi-channel chat support across **Telegram**, **Discord**, and **WhatsApp**.
+- Role-based household access (`admin` and `user` roles) with `/id` account discovery on Telegram and Discord.
+- Multi-step chat prompts (such as picking a search match, choosing TV seasons, or confirming a list import) expire automatically after 30 minutes so unfinished prompts never get in the way of a new request.
+- Pluggable external link and list sources shipping with **Letterboxd** support for single film links, `boxd.it` short links, and full list imports with Plex Home collection pinning and live arrival updates as downloads finish.
+- Full movie and TV show support across **Plex**, **Overseerr**, **Radarr**, and **Sonarr**, paired with **Gemini** or local **Ollama** inference.
 
 ### Commands & Plugins
-- Admin commands: `/keep`, `/unkeep`, `/drop`, `/collections`, `/recent`, `/downloads`, `/monitored`, `/status`, `/help` (plus `/leaving` and `/log` when `cleaner` is enabled).
-- **`cleaner` plugin**: Rule-based retention (`max_age_days` or custom `idle_days` / `added_days` / `last_watched_days` conditions), configurable grace queue (`Leaving Soon` row on Plex), per-run deletion cap, Radarr and opt-in Sonarr (`include_tv`) deletion, Overseerr request cleanup, and Plex Watchlist cleanup.
-- **`curator` plugin**: Scheduled AI-themed Plex Home rows from unwatched library films with multi-week cooldown deduplication and LLM outage preservation.
-- **`digest` plugin**: Scheduled weekly movie, updated TV show, and unwatched vault recap broadcast across all configured channels.
+- Admin commands: `/keep`, `/unkeep`, `/drop`, `/collections`, `/recent`, `/downloads`, `/monitored`, `/status`, and `/help` (plus `/leaving` and `/log` when `cleaner` is enabled).
+- **`cleaner` plugin**: Rule-based storage management that queues idle movies (and optionally TV series via `include_tv`) into a **Leaving Soon** row on Plex for a configurable grace period before removing capped batches via Radarr/Sonarr, clearing Overseerr requests, and removing Plex Watchlist entries. Titles tagged `Keep Forever` (via `/keep` or imported collections) are always skipped.
+- **`curator` plugin**: Scheduled AI-themed Plex Home rows built from unwatched library films, with multi-week cooldowns so picks do not repeat.
+- **`digest` plugin**: Scheduled weekly recap of newly added movies, updated TV shows, and unwatched picks from your vault.
 
 ### Documentation & Packaging
-- Published multi-arch (`linux/amd64`, `linux/arm64`) container images to `ghcr.io/rafvasq/projectionist` with built-in `/health` Docker healthchecks.
-- Added VitePress documentation site under `docs/` deployed via GitHub Pages.
+- Multi-arch (`linux/amd64`, `linux/arm64`) Docker images on `ghcr.io/rafvasq/projectionist` with built-in `/health` container healthchecks.
+- VitePress documentation site hosted on GitHub Pages.
