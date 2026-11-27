@@ -5,17 +5,28 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify tag matches package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python -c "import os, projectionist; expected = 'v' + projectionist.__version__; actual = os.environ['RELEASE_TAG']; assert actual == expected, f'Tag {actual} does not match projectionist.__version__ ({expected})'"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
