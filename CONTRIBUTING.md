@@ -58,7 +58,7 @@ npm run docs:build
 npm run docs:preview
 ```
 
-Pushes to `main` touching `docs/` deploy automatically to GitHub Pages via `.github/workflows/docs.yml`.
+Pushes to `main` touching `docs/` deploy automatically to GitHub Pages via `.github/workflows/docs.yml`. When changing behavior, commands, or configuration, update the matching `docs/` pages in the same PR and tag unreleased, version-specific, or deprecated options with VitePress `<Badge>` markers (`unreleased`, `v1.1+`, `deprecated`).
 
 ---
 

@@ -45,6 +45,8 @@ cd docs && npm ci && npm run docs:build      # Build VitePress docs & verify lin
 ## 4. Documentation Rules (`docs/`)
 
 - Pages live in `docs/` and build with VitePress (`docs/.vitepress/config.mts`).
+- **Keep docs in sync**: Whenever code changes affect behavior, commands, configuration (`config.example.yaml`), channels, sources, plugins, or architecture, scan `docs/` (and `README.md`) and update any affected pages in the same change.
+- **Version & deprecation notes**: Because `docs/` deploys continuously from `main` to GitHub Pages, mark new unreleased features, version-gated options, or deprecations explicitly using VitePress `<Badge>` tags (e.g. `<Badge type="warning" text="unreleased" />`, `<Badge type="info" text="v1.1+" />`, `<Badge type="danger" text="deprecated" />`) or version callouts, and swap `unreleased` badges for the release version when cutting a release.
 - Keep prose concise, casual, and confident without sounding formal or verbose.
 - **No emojis** anywhere in `docs/`.
 - **No mid-sentence dashes**: Do not use em-dashes, en-dashes, or spaced hyphens (` - `) to break up clauses. Standard hyphens in compound words (`in-process`, `read-only`, `re-promote`, `AI-themed`, `thread-safe`) and `-` for Markdown bullet lists are normal and expected.
@@ -67,5 +69,5 @@ Assisted-by: Google Antigravity
 
 1. Does `python -m pytest tests/ -v` pass?
 2. Were unit tests added or updated for new behavior?
-3. If `docs/` changed, does `cd docs && npm run docs:build` succeed cleanly?
+3. Were `docs/` and `config.example.yaml` audited for accuracy, including version or deprecation `<Badge>` notes for post-release changes, and does `cd docs && npm run docs:build` succeed cleanly?
 4. Does `git status` confirm no `.env`, `config.yaml`, or `data/` files are staged?
