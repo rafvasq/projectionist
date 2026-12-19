@@ -52,10 +52,14 @@ class AISession:
         model: str,
         complete_fn: Optional[CompleteFn] = None,
         timeout: float = DEFAULT_AI_TIMEOUT,
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
     ) -> None:
         self.model = model
         self._complete_fn = complete_fn
         self.timeout = timeout
+        self.api_key = (api_key or "").strip() or None
+        self.base_url = (base_url or "").strip().rstrip("/") or None
 
     def complete_json(self, messages: list[ChatTurn]) -> str:
         if self._complete_fn is not None:
@@ -69,7 +73,7 @@ class AISession:
         raise ValueError(f"Unknown AI provider '{provider}'. Choose: gemini, ollama")
 
     def _call_gemini(self, model_name: str, messages: list[ChatTurn]) -> str:
-        api_key = os.environ.get("GEMINI_API_KEY", "")
+        api_key = self.api_key or os.environ.get("GEMINI_API_KEY", "")
         if not api_key:
             raise ValueError("GEMINI_API_KEY is not set")
 
@@ -97,7 +101,7 @@ class AISession:
             raise AIParseError(f"Unexpected Gemini response payload: {data!r}") from exc
 
     def _call_ollama(self, model_name: str, messages: list[ChatTurn]) -> str:
-        base_url = os.environ.get("OLLAMA_API_BASE", "http://localhost:11434").rstrip("/")
+        base_url = (self.base_url or os.environ.get("OLLAMA_API_BASE", "http://localhost:11434")).rstrip("/")
         resp = requests.post(
             f"{base_url}/api/chat",
             json={
@@ -259,29 +263,39 @@ def read_movie(m: AISession, text: str) -> MovieIntent:
     return MovieIntent(title=raw_title.strip(), year=year_val)
 
 
-def setup_ai_env(cfg: dict[str, Any], default_model: str = "gemini-3.5-flash-lite") -> str:
-    """Configure environment variables for Gemini or Ollama and return '<provider>/<model>'."""
+def resolve_ai_settings(
+    cfg: dict[str, Any],
+    default_model: str = "gemini-3.5-flash-lite",
+) -> tuple[str, Optional[str], Optional[str]]:
+    """Resolve '<provider>/<model>', optional API key, and optional base URL without mutating os.environ."""
     ai_cfg = cfg.get("ai", {}) if isinstance(cfg, dict) else {}
     provider_name = ai_cfg.get("provider", "gemini")
     model = ai_cfg.get("model", "")
-    api_key = ai_cfg.get("api_key", "")
+    api_key = str(ai_cfg.get("api_key") or "").strip() or None
 
     if provider_name == "gemini":
-        if api_key:
-            os.environ["GEMINI_API_KEY"] = api_key
         model_name = model or default_model
-        return f"gemini/{model_name}"
+        return f"gemini/{model_name}", api_key, None
 
     if provider_name == "ollama":
-        base_url = ai_cfg.get("base_url", "http://localhost:11434")
-        os.environ["OLLAMA_API_BASE"] = base_url
+        base_url = str(ai_cfg.get("base_url") or "http://localhost:11434").strip().rstrip("/")
         model_name = model or "llama3"
-        return f"ollama/{model_name}"
+        return f"ollama/{model_name}", None, base_url
 
     raise ValueError(f"Unknown AI provider '{provider_name}'. Choose: gemini, ollama")
 
 
+def setup_ai_env(cfg: dict[str, Any], default_model: str = "gemini-3.5-flash-lite") -> str:
+    """Validate AI provider settings and return '<provider>/<model>' without mutating os.environ."""
+    model_spec, _, _ = resolve_ai_settings(cfg, default_model=default_model)
+    return model_spec
+
+
 @contextmanager
-def ai_session(model: str) -> Generator[AISession, None, None]:
+def ai_session(
+    model: str,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
+) -> Generator[AISession, None, None]:
     """Context manager yielding a lightweight AISession."""
-    yield AISession(model=model)
+    yield AISession(model=model, api_key=api_key, base_url=base_url)

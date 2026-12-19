@@ -53,6 +53,12 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_COLLECTION_SYNC_CRON = "0 */6 * * *"
 MAX_WEBHOOK_BYTES = 1 * 1024 * 1024
+PROXY_FORWARDING_HEADERS = ("X-Forwarded-For", "X-Forwarded-Host", "Forwarded", "CF-Connecting-IP")
+
+
+def _is_proxied_request(headers: Any) -> bool:
+    """Return True when HTTP headers indicate the request traversed an external proxy or tunnel."""
+    return any(headers.get(name) for name in PROXY_FORWARDING_HEADERS)
 
 
 def build_kernel(
@@ -178,6 +184,9 @@ def create_app(
     @app.route("/webhook/overseerr", methods=["POST"])
     def receive_overseerr() -> tuple[str, int] | Response:
         if not app.config.get("TESTING", False):
+            if _is_proxied_request(request.headers):
+                logger.warning("Rejected proxied request to /overseerr.")
+                return Response("Forbidden: Overseerr webhook must be called directly", status=403)
             if not validate_overseerr_secret(request.headers.get("Authorization"), os_secret):
                 return Response("Forbidden: Invalid webhook credentials", status=403)
 
@@ -226,7 +235,7 @@ def create_app(
 
     @app.route("/health", methods=["GET"])
     def health_check() -> tuple[Response, int]:
-        return jsonify({"status": "ok", "service": "projectionist", "version": __version__}), 200
+        return jsonify({"status": "ok"}), 200
 
     return app
 

@@ -12,7 +12,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Optional, Set
 
-from projectionist.clients.ai import ai_session, curate_row, setup_ai_env
+from projectionist.clients.ai import ai_session, curate_row, resolve_ai_settings
 from projectionist.clients.plex import MovieMeta, PlexClient
 from projectionist.config import load_config
 from projectionist.db import Database, get_db, register_schema
@@ -203,7 +203,7 @@ def run_curator(
     cooldown_keys = load_cooldown(cooldown_weeks, resolved_db)
     movies = [m for m in all_movies if not m.watched]
 
-    ai_model = setup_ai_env(resolved_cfg)
+    ai_model, ai_api_key, ai_base_url = resolve_ai_settings(resolved_cfg)
 
     movie_seen: set[int] = set(cooldown_keys)
     exclude_themes: list[str] = []
@@ -229,7 +229,7 @@ def run_curator(
         )
 
         try:
-            with ai_session(ai_model) as session:
+            with ai_session(ai_model, api_key=ai_api_key, base_url=ai_base_url) as session:
                 result = curate_row(
                     m=session,
                     movies_json=movies_json,

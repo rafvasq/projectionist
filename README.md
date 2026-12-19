@@ -78,6 +78,7 @@ Bot:   ⬇️ Downloading (1)
 ```bash
 curl -LO https://raw.githubusercontent.com/rafvasq/projectionist/main/docker-compose.yml
 curl -LO https://raw.githubusercontent.com/rafvasq/projectionist/main/config.example.yaml
+curl -LO https://raw.githubusercontent.com/rafvasq/projectionist/main/ngrok-policy.yml
 cp config.example.yaml config.yaml
 ```
 
@@ -153,7 +154,7 @@ docker compose exec ollama ollama pull llama3
 
 - **Telegram**: Message `@BotFather`, run `/newbot`, and put the token in `channels.telegram.bot_token`. Start Projectionist, DM `/id` to the bot, and add the returned `telegram:<id>` to `users`.
 - **Discord**: Create an app in the Discord Developer Portal, copy the Bot token into `channels.discord.bot_token`, and invite the bot to a server you share so it can DM you. DM `/id` (or `!id`) to get your `discord:<id>`. Both `/cmd` and `!cmd` work in DMs.
-- **WhatsApp**: Enable `channels.whatsapp` with your Twilio credentials and point Twilio's webhook (HTTP POST) to `https://<domain>/whatsapp`. Signatures are verified with `twilio_auth_token` (set `public_url` if your proxy strips forwarded headers). To run the bundled ngrok tunnel:
+- **WhatsApp**: Enable `channels.whatsapp` with your Twilio credentials and point Twilio's webhook (HTTP POST) to `https://<domain>/whatsapp`. Signatures are verified with `twilio_auth_token` (set `public_url` if your proxy strips forwarded headers). To run the bundled ngrok tunnel (which uses `ngrok-policy.yml` to expose only signed `POST` requests to `/whatsapp` and `/webhook/twilio`):
   ```bash
   NGROK_AUTHTOKEN=... NGROK_DOMAIN=... docker compose --profile whatsapp up -d
   ```

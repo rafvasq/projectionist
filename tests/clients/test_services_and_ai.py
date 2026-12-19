@@ -9,7 +9,15 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from projectionist.clients.ai import AIParseError, AISession, MIN_ROW_KEYS, curate_row, read_movie, setup_ai_env
+from projectionist.clients.ai import (
+    AIParseError,
+    AISession,
+    MIN_ROW_KEYS,
+    curate_row,
+    read_movie,
+    resolve_ai_settings,
+    setup_ai_env,
+)
 from projectionist.clients.overseerr import OverseerrService, validate_overseerr_secret
 from projectionist.clients.radarr import RadarrService
 from projectionist.clients.sonarr import SonarrService
@@ -282,9 +290,22 @@ def _intent_json(title, year=None):
     return json.dumps({"title": title, "year": year})
 
 
-def test_ai_curate_row_and_read_movie_offline():
+def test_ai_curate_row_and_read_movie_offline(monkeypatch):
     assert MIN_ROW_KEYS == 10
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert setup_ai_env({"ai": {"provider": "gemini", "model": "gemini-2.5-flash", "api_key": "k"}}) == "gemini/gemini-2.5-flash"
+    import os
+    assert "GEMINI_API_KEY" not in os.environ
+    assert resolve_ai_settings({"ai": {"provider": "gemini", "model": "gemini-2.5-flash", "api_key": "k"}}) == (
+        "gemini/gemini-2.5-flash",
+        "k",
+        None,
+    )
+    assert resolve_ai_settings({"ai": {"provider": "ollama", "base_url": "http://ollama:11434/"}}) == (
+        "ollama/llama3",
+        None,
+        "http://ollama:11434",
+    )
     with pytest.raises(ValueError, match="Unknown AI provider"):
         setup_ai_env({"ai": {"provider": "bad"}})
 
@@ -322,20 +343,20 @@ def test_ai_curate_row_and_read_movie_offline():
 
 @patch("projectionist.clients.ai.requests.post")
 def test_ai_session_gemini_and_ollama_rest_calls(mock_post, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "gem_key")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     mock_post.return_value = MagicMock(
         status_code=200,
         json=lambda: {"candidates": [{"content": {"parts": [{"text": '{"title": "Heat", "year": 1995}'}]}}]},
     )
-    gem_out = read_movie(AISession("gemini/gemini-3.5-flash-lite"), "Heat 95")
+    gem_out = read_movie(AISession("gemini/gemini-3.5-flash-lite", api_key="direct_key"), "Heat 95")
     assert (gem_out.title, gem_out.year) == ("Heat", 1995)
-    assert mock_post.call_args.kwargs["headers"]["x-goog-api-key"] == "gem_key"
+    assert mock_post.call_args.kwargs["headers"]["x-goog-api-key"] == "direct_key"
 
-    monkeypatch.setenv("OLLAMA_API_BASE", "http://ollama:11434")
+    monkeypatch.delenv("OLLAMA_API_BASE", raising=False)
     mock_post.return_value = MagicMock(
         status_code=200,
         json=lambda: {"message": {"content": '{"title": "Ronin", "year": 1998}'}},
     )
-    ol_out = read_movie(AISession("ollama/llama3"), "Ronin")
+    ol_out = read_movie(AISession("ollama/llama3", base_url="http://ollama:11434"), "Ronin")
     assert (ol_out.title, ol_out.year) == ("Ronin", 1998)
     assert mock_post.call_args.args[0] == "http://ollama:11434/api/chat"

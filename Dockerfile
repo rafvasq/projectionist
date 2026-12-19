@@ -1,11 +1,20 @@
 FROM python:3.12-slim
 
+RUN groupadd --system --gid 10001 projectionist \
+    && useradd --system --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin projectionist
+
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --root-user-action=ignore -r requirements.txt
 
-COPY . .
+COPY --chown=projectionist:projectionist projectionist/ ./projectionist/
+RUN mkdir -p /app/data && chown projectionist:projectionist /app/data
+
+USER 10001:10001
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 EXPOSE 5000
 

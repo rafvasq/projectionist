@@ -260,7 +260,8 @@ def create_whatsapp_blueprint(
         raw_sender = request.form.get("From", "")
         text = (request.form.get("Body") or "").strip()
         sender = canonical_id(raw_sender, default_channel="whatsapp")
-        logger.info("Received WhatsApp message from %s: %s", sender, text)
+        logger.info("Received WhatsApp message (%d chars)", len(text))
+        logger.debug("WhatsApp message from %s: %s", sender, text)
 
         twiml_resp = MessagingResponse()
 

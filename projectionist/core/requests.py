@@ -35,7 +35,11 @@ def start_search(kernel: Kernel, sender: str, text: str) -> None:
 
 def _start_search_inner(kernel: Kernel, sender: str, text: str) -> None:
     try:
-        with ai_session(kernel.ai_model) as session:
+        with ai_session(
+            kernel.ai_model,
+            api_key=getattr(kernel, "ai_api_key", None),
+            base_url=getattr(kernel, "ai_base_url", None),
+        ) as session:
             intent = read_movie(m=session, text=text)
         query = intent.title
         logger.info("Extracted intent: %s", intent)

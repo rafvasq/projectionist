@@ -46,3 +46,4 @@ jobs:
           files: |
             docker-compose.yml
             config.example.yaml
+            ngrok-policy.yml

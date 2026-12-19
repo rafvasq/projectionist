@@ -34,14 +34,22 @@ sonarr:
 
 `sonarr` and `tv_library` are optional. If your Plex server only has movies, Projectionist skips TV lookups automatically.
 
+::: info Container hardening <Badge type="warning" text="unreleased" />
+The Docker image runs as non-root UID `10001` (`projectionist`) with `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, and loopback port binding (`127.0.0.1:5000:5000`). On Linux, make sure `./data` is writable by UID `10001` (`chown -R 10001:10001 data`). If Overseerr runs on a separate machine, change the port mapping to `5000:5000` or connect both containers on a shared Docker network.
+:::
+
 ### Overseerr webhook
 
 To get instant arrival notifications and automatic Letterboxd collection updates when downloads land in Plex:
 
 1. In Overseerr, open **Settings > Notifications > Webhook**.
-2. Set **Webhook URL** to `http://<projectionist-host>:5000/overseerr`.
+2. Set **Webhook URL** to `http://host.docker.internal:5000/overseerr` (or `http://<projectionist-container>:5000/overseerr` on a shared Docker network).
 3. Set **Authorization Header** to match `overseerr.webhook_secret` (`Bearer <secret>` and raw `<secret>` both work).
 4. Enable **Media Available** and save.
+
+::: warning Direct requests only <Badge type="warning" text="unreleased" />
+`/overseerr` rejects requests that include proxy forwarding headers (`X-Forwarded-For`, `X-Forwarded-Host`, `Forwarded`, or `CF-Connecting-IP`) with `403`, keeping the webhook strictly internal even if an external tunnel shares port `5000`.
+:::
 
 ## AI providers
 

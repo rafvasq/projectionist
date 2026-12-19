@@ -1,24 +1,54 @@
 services:
   projectionist:
+    # Pin to a specific release tag or digest for reproducible deployments, e.g. :v1.0.0
     image: ghcr.io/rafvasq/projectionist:latest
     # build: .
     container_name: projectionist
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
     volumes:
       - ./config.yaml:/app/config.yaml:ro
       - ./data:/app/data
     ports:
-      - "5000:5000"
+      # Bound to loopback by default. If Overseerr runs on another host, change to "5000:5000"
+      # or connect both containers over a shared Docker network.
+      - "127.0.0.1:5000:5000"
     environment:
       - TZ=America/New_York
       - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
 
   ngrok:
     profiles: [whatsapp]
     image: ngrok/ngrok:latest
     container_name: projectionist-ngrok
     restart: unless-stopped
-    command: ["http", "projectionist:5000", "--domain=${NGROK_DOMAIN:-}"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    volumes:
+      - ./ngrok-policy.yml:/etc/ngrok/traffic-policy.yml:ro
+    entrypoint: ["ngrok"]
+    command:
+      - "http"
+      - "projectionist:5000"
+      - "--url=${NGROK_DOMAIN:-}"
+      - "--traffic-policy-file=/etc/ngrok/traffic-policy.yml"
+      - "--inspect=false"
     environment:
       - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN:-}
     depends_on:
@@ -28,6 +58,10 @@ services:
     profiles: [ollama]
     image: ollama/ollama
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ollama_data:/root/.ollama
     deploy:

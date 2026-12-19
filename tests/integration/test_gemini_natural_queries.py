@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from projectionist.clients.ai import MovieIntent, ai_session, read_movie, setup_ai_env
+from projectionist.clients.ai import MovieIntent, ai_session, read_movie, resolve_ai_settings
 from projectionist.config import get_project_root, load_config
 
 config_path = str(get_project_root() / "config.yaml")
@@ -16,9 +16,9 @@ HAS_GEMINI = "GEMINI_API_KEY" in os.environ or (
 @pytest.mark.skipif(not HAS_GEMINI, reason="No Gemini API Key found")
 def test_parse_movie_complex_query():
     cfg = load_config(config_path)
-    model = setup_ai_env(cfg)
+    model, api_key, base_url = resolve_ai_settings(cfg)
 
-    with ai_session(model) as session:
+    with ai_session(model, api_key=api_key, base_url=base_url) as session:
         intent = read_movie(m=session, text="that movie with the guy who has scissors for hands from 1990")
 
     assert "Edward Scissorhands" in intent.title

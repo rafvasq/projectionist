@@ -37,6 +37,13 @@ FLARESOLVERR_ENDPOINTS = [
     "http://host.docker.internal:8191/v1",
     "http://localhost:8191/v1",
 ]
+ALLOWED_LETTERBOXD_HOSTS = {"letterboxd.com", "www.letterboxd.com"}
+
+
+def _is_allowed_letterboxd_url(url: str) -> bool:
+    """Return True only for HTTPS URLs targeting Letterboxd."""
+    parsed = urllib.parse.urlparse(url)
+    return parsed.scheme == "https" and (parsed.hostname or "").lower() in ALLOWED_LETTERBOXD_HOSTS
 
 
 def fetch_letterboxd_html(
@@ -158,7 +165,12 @@ def scrape_letterboxd_list(
 
         next_link = soup.select_one("a.next")
         if next_link and next_link.get("href"):
-            current_url = urllib.parse.urljoin(resolved_url, str(next_link["href"]))
+            candidate_url = urllib.parse.urljoin(resolved_url, str(next_link["href"]))
+            if _is_allowed_letterboxd_url(candidate_url):
+                current_url = candidate_url
+            else:
+                logger.warning("Ignoring off-domain pagination link: %s", candidate_url)
+                break
         else:
             break
 

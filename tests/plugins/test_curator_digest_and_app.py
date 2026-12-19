@@ -57,7 +57,7 @@ def test_curator_plugin_toggle_count_zero_fix_and_cooldown():
     from contextlib import contextmanager
 
     @contextmanager
-    def fake_ai_session(_model: str):
+    def fake_ai_session(_model: str, **_kwargs):
         yield session
 
     with patch("projectionist.plugins.curator.runner.ai_session", fake_ai_session):
@@ -77,7 +77,7 @@ def test_curator_plugin_toggle_count_zero_fix_and_cooldown():
     plex.delete_collection.reset_mock()
 
     @contextmanager
-    def failing_ai_session(_model: str):
+    def failing_ai_session(_model: str, **_kwargs):
         raise RuntimeError("Gemini 503 Unavailable")
         yield
 
@@ -164,14 +164,19 @@ def test_daemon_app_overseerr_webhook_scheduler_and_cli(tmp_path):
     job_ids = {j.id for j in scheduler.get_jobs()}
     assert job_ids == {"collections_sync", "cleaner", "curator", "digest"}
 
-    # Flask /health (with v1.0.0), /overseerr auth + MediaAvailable broadcast + payload limit
+    # Flask /health (no version disclosure), /overseerr auth + proxy block + MediaAvailable broadcast + payload limit
     flask_app = create_app(config=cfg, kernel=kernel, testing=False)
     client = flask_app.test_client()
 
     health_json = client.get("/health").get_json()
-    assert health_json["status"] == "ok" and health_json["version"] == "1.0.0"
+    assert health_json == {"status": "ok"}
     assert client.post("/overseerr", data=b"x" * (1024 * 1024 + 64), content_type="application/json").status_code == 413
     assert client.post("/overseerr", json={"notification_type": "TEST"}).status_code == 403
+    assert client.post(
+        "/overseerr",
+        json={"notification_type": "TEST"},
+        headers={"Authorization": "Bearer topsecret", "X-Forwarded-For": "203.0.113.10"},
+    ).status_code == 403
     assert client.post(
         "/overseerr",
         json={"notification_type": "MEDIA_AVAILABLE", "subject": "Dune: Part Two (2024)"},

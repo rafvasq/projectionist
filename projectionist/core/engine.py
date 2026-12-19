@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Optional
 
-from projectionist.clients.ai import setup_ai_env
+from projectionist.clients.ai import resolve_ai_settings
 from projectionist.clients.overseerr import OverseerrService
 from projectionist.clients.plex import PlexClient
 from projectionist.clients.radarr import RadarrService
@@ -123,10 +123,12 @@ class Kernel:
         self.spawn: SpawnFn = spawn or default_spawn
 
         try:
-            self.ai_model = setup_ai_env(self.config)
+            self.ai_model, self.ai_api_key, self.ai_base_url = resolve_ai_settings(self.config)
         except Exception as exc:
             logger.warning("AI environment setup fallback: %s", exc)
             self.ai_model = "gemini/gemini-3.5-flash-lite"
+            self.ai_api_key = None
+            self.ai_base_url = None
 
         if plex is not None:
             self.plex: Optional[PlexClient] = plex
@@ -289,7 +291,9 @@ class Kernel:
         # 1. Role authorization
         role = role_of(sender, self.users)
         if role is None:
-            logger.info("Ignored message from unauthorized sender: %s", incoming.sender)
+            ch_prefix = sender.split(":", 1)[0] if ":" in sender else "unknown"
+            logger.info("Ignored message from unauthorized sender on channel '%s'.", ch_prefix)
+            logger.debug("Unauthorized sender ID: %s", incoming.sender)
             return
 
         if not text:

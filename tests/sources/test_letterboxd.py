@@ -54,6 +54,27 @@ def test_letterboxd_html_flaresolverr_and_source_protocol(mock_get, mock_post, _
         assert title == "90s Thrillers"
         assert films == ["Se7en (1995)", "Fargo (1996)"]
 
+    # Off-domain / non-HTTPS pagination links are ignored
+    evil_page = """<html><head><meta property="og:title" content="Trap • Letterboxd"/></head>
+    <body><div class="react-component" data-component-class="LazyPoster" data-item-name="Heat (1995)"></div>
+    <a class="next" href="http://127.0.0.1:8080/internal">Next</a></body></html>"""
+    seen_pagination: list[str] = []
+
+    def _track_fetch(u: str, session=None):
+        seen_pagination.append(u)
+        return evil_page, u
+
+    with patch("projectionist.sources.letterboxd.fetch_letterboxd_html", side_effect=_track_fetch):
+        title, films = scrape_letterboxd_list("https://letterboxd.com/u/list/trap/")
+        assert title == "Trap"
+        assert films == ["Heat (1995)"]
+        assert seen_pagination == ["https://letterboxd.com/u/list/trap/"]
+
+    with patch(
+        "projectionist.sources.letterboxd.fetch_letterboxd_html",
+        side_effect=lambda u, session=None: (page2 if "page/2" in u else page1, u),
+    ):
+
         resolved_list = src.resolve("https://letterboxd.com/u/list/90s/", allow_lists=True)
         assert isinstance(resolved_list, SourceList)
         assert resolved_list.title == "90s Thrillers"

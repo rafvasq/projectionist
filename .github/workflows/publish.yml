@@ -28,10 +28,13 @@ jobs:
         uses: astral-sh/setup-uv@v4
 
       - name: Install dependencies
-        run: uv pip install -r requirements-dev.txt --system
+        run: uv pip install -r requirements-dev.txt pip-audit --system
+
+      - name: Audit runtime dependencies
+        run: pip-audit -r requirements.txt
 
       - name: Run offline test suite
-        run: python -m pytest tests/ -q
+        run: python -m pytest tests/ -v
 
   build-and-push:
     name: Build & Push GHCR Image
@@ -68,6 +71,26 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build local image for security scan
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: projectionist:scan
+          cache-from: type=gha
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: projectionist:scan
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
 
       - name: Build and push multi-arch image
         uses: docker/build-push-action@v6

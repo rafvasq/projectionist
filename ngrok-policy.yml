@@ -1,0 +1,11 @@
+on_http_request:
+  - name: allow-only-twilio-whatsapp-webhook
+    expressions:
+      - "!(req.method == 'POST' && (req.url.path == '/whatsapp' || req.url.path == '/webhook/twilio') && ('x-twilio-signature' in req.headers || 'X-Twilio-Signature' in req.headers))"
+    actions:
+      - type: custom-response
+        config:
+          status_code: 404
+          headers:
+            content-type: text/plain
+          body: "Not Found"
