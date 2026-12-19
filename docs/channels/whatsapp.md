@@ -36,7 +36,7 @@ TWILIO_PHONE_NUMBER=+14155238886
    ```bash
    NGROK_AUTHTOKEN=... NGROK_DOMAIN=... docker compose --profile whatsapp up -d
    ```
-   The bundled `ngrok-policy.yml` Traffic Policy <Badge type="warning" text="unreleased" /> allows only `POST` requests to `/whatsapp` and `/webhook/twilio` carrying an `X-Twilio-Signature` header and returns `404` for everything else (including `/overseerr` and `/health`) at the ngrok edge.
+   The bundled `ngrok-policy.yml` Traffic Policy <Badge type="info" text="v1.1+" /> allows only `POST` requests to `/whatsapp` and `/webhook/twilio` carrying an `X-Twilio-Signature` header and returns `404` for everything else (including `/overseerr` and `/health`) at the ngrok edge.
 3. In the Twilio Console, set your WhatsApp sender's inbound webhook (HTTP POST) to `https://<your-domain>/whatsapp`.
 4. Add authorized phone numbers in E.164 format under `users`:
    ```yaml

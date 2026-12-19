@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 (2026-12-18)
+
+### Security & Hardening
+- **Non-root hardened container**: `Dockerfile` now applies Debian OS package updates at build time, copies only `projectionist/`, and runs as non-root UID `10001` (`projectionist`).
+- **Hardened `docker-compose.yml` defaults**: Added `read_only: true`, `tmpfs: [/tmp]`, `cap_drop: [ALL]`, `no-new-privileges:true`, memory/PID limits, and loopback port binding (`127.0.0.1:5000:5000`).
+- **WhatsApp `ngrok` Traffic Policy**: Bundled `ngrok-policy.yml` (attached to release assets) restricts the `ngrok` edge to signed `POST` requests on `/whatsapp` and `/webhook/twilio`, returning `404` for everything else. Runs `ngrok` directly with `read_only: true` and `--inspect=false`.
+- **Webhook & endpoint hardening**: `/health` now returns `{"status": "ok"}` without version metadata; `/overseerr` rejects requests carrying proxy forwarding headers (`X-Forwarded-For`, `X-Forwarded-Host`, `Forwarded`, `CF-Connecting-IP`) with `403`.
+- **Secret, logging & scraping hygiene**: AI credentials are passed directly to `AISession` instead of mutating `os.environ`; inbound WhatsApp message bodies and unauthorized sender IDs are moved to `DEBUG`; Letterboxd list pagination is restricted to HTTPS `letterboxd.com` URLs.
+- **CI vulnerability scanning**: Added `pip-audit` and Trivy (`v0.36.0`) image scanning to `.github/workflows/publish.yml`.
+
+### Upgrade Notes
+- **Linux permissions**: Ensure `./data` is writable by UID `10001` (`chown -R 10001:10001 data`).
+- **Overseerr webhook**: If Overseerr calls Projectionist from another host, change the Compose port mapping back to `"5000:5000"` or connect both containers over a shared Docker network, and send requests directly (without proxy forwarding headers).
+- **WhatsApp `ngrok` profile**: Download `ngrok-policy.yml` alongside `docker-compose.yml` before running `docker compose --profile whatsapp up -d`.
+
 ## 1.0.0 (2026-11-27)
 
 ### Core & Architecture

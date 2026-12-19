@@ -11,7 +11,7 @@
 ## Behavior
 
 - **Single film links**: Extracts the embedded TMDB ID (`data-tmdb-id`) and requests the film directly in Overseerr. Available to both `admin` and `user` roles.
-- **Multi-page lists**: Walks pagination across all pages of the list (`a.next`), keeping pagination strictly on HTTPS `letterboxd.com` URLs <Badge type="warning" text="unreleased" />, extracts every film title and year, and asks the `admin` whether to build and pin a Plex collection (`Keep Forever`) or request the titles without a collection.
+- **Multi-page lists**: Walks pagination across all pages of the list (`a.next`), keeping pagination strictly on HTTPS `letterboxd.com` URLs <Badge type="info" text="v1.1+" />, extracts every film title and year, and asks the `admin` whether to build and pin a Plex collection (`Keep Forever`) or request the titles without a collection.
 - **Arrival tracking**: Imported collections are stored in SQLite (`tracked_collections`, `tracked_collection_items`). As downloads finish and Overseerr fires `/overseerr`, newly available films are added to the Plex collection automatically and progress updates go to the importer.
 
 ## Cloudflare and FlareSolverr
