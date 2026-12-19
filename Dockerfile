@@ -1,6 +1,9 @@
 FROM python:3.12-slim
 
-RUN groupadd --system --gid 10001 projectionist \
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 projectionist \
     && useradd --system --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin projectionist
 
 WORKDIR /app
