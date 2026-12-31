@@ -19,7 +19,7 @@ Run your Plex library from a chat on your phone. Request movies and shows in pla
 ### Core
 
 - **Requests**: Ask for a title or describe a film in plain language (`"the movie with the guy who has scissors for hands"`). Pick from inline buttons on Telegram and Discord (or numbered replies on WhatsApp), choose seasons for TV shows, and get notified when it lands on Plex.
-- **Letterboxd collections**: Paste a Letterboxd list or film link to request every missing title, build and pin the collection on your Plex home screen, tag its films `Keep Forever`, and track arrival progress (`3/10 ready`).
+- **Letterboxd collections**: Paste a Letterboxd list or film link to request every missing title, build and pin the collection on your Plex home screen, share one retention clock across the list, and track arrival progress (`3/10 ready`).
 - **Admin commands & roles**: Give household members `role: user` so they can request titles and get arrival notices while keeping slash commands and list imports restricted to `role: admin`.
 
 ### Optional plugins

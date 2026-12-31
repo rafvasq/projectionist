@@ -9,6 +9,7 @@ from __future__ import annotations
 import sqlite3
 import threading
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterator, Optional, Union
 
@@ -29,7 +30,7 @@ CREATE TABLE IF NOT EXISTS tracked_collections (
     title TEXT PRIMARY KEY,
     sender TEXT,
     created_at TEXT NOT NULL,
-    protect INTEGER NOT NULL DEFAULT 1,
+    protect INTEGER NOT NULL DEFAULT 0,
     promote INTEGER NOT NULL DEFAULT 1
 );
 
@@ -43,6 +44,17 @@ CREATE TABLE IF NOT EXISTS tracked_collection_items (
     rating_key INTEGER,
     PRIMARY KEY (collection_title, tmdb_id),
     FOREIGN KEY (collection_title) REFERENCES tracked_collections(title) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS media_requests (
+    tmdb_id INTEGER NOT NULL,
+    media_type TEXT NOT NULL DEFAULT 'movie',
+    title TEXT,
+    sender TEXT NOT NULL,
+    role TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    requested_at TEXT NOT NULL,
+    PRIMARY KEY (tmdb_id, media_type, sender)
 );
 """
 
@@ -141,3 +153,80 @@ def set_db(db: Optional[Union[Database, Path, str]]) -> Database:
         else:
             _DEFAULT_DB = Database(db)
         return _DEFAULT_DB
+
+
+def record_media_request(
+    db: Database,
+    *,
+    tmdb_id: int,
+    media_type: str = "movie",
+    title: Optional[str],
+    sender: str,
+    role: str,
+    origin: str,
+    requested_at: Optional[str] = None,
+) -> None:
+    """
+    Insert or update a successful media request keyed by (tmdb_id, media_type, sender).
+    Never downgrades a single-item origin ('chat', 'source_link') to 'collection'.
+    """
+    stamp = requested_at or datetime.now(timezone.utc).isoformat()
+    with db.connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO media_requests (tmdb_id, media_type, title, sender, role, origin, requested_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(tmdb_id, media_type, sender) DO UPDATE SET
+                title = COALESCE(excluded.title, media_requests.title),
+                role = excluded.role,
+                origin = CASE
+                    WHEN media_requests.origin IN ('chat', 'source_link') AND excluded.origin = 'collection'
+                        THEN media_requests.origin
+                    ELSE excluded.origin
+                END,
+                requested_at = CASE
+                    WHEN excluded.requested_at > media_requests.requested_at
+                        THEN excluded.requested_at
+                    ELSE media_requests.requested_at
+                END
+            """,
+            (int(tmdb_id), str(media_type), title, str(sender), str(role), str(origin), stamp),
+        )
+
+
+def get_media_request_summary(
+    db: Database,
+    media_type: str = "movie",
+) -> dict[int, dict[str, object]]:
+    """Aggregate media_requests by tmdb_id for a given media_type."""
+    with db.connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT tmdb_id, origin, requested_at
+            FROM media_requests
+            WHERE media_type = ?
+            """,
+            (str(media_type),),
+        ).fetchall()
+
+    summary: dict[int, dict[str, object]] = {}
+    for row in rows:
+        tid = int(row["tmdb_id"])
+        origin = str(row["origin"])
+        req_at = str(row["requested_at"])
+        entry = summary.get(tid)
+        if entry is None:
+            summary[tid] = {
+                "latest_requested_at": req_at,
+                "is_single_request": origin in ("chat", "source_link"),
+                "origins": {origin},
+            }
+        else:
+            if req_at > str(entry["latest_requested_at"]):
+                entry["latest_requested_at"] = req_at
+            if origin in ("chat", "source_link"):
+                entry["is_single_request"] = True
+            origins = entry["origins"]
+            if isinstance(origins, set):
+                origins.add(origin)
+    return summary

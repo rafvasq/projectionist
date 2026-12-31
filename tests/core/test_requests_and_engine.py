@@ -201,3 +201,227 @@ def test_error_boundaries_and_concurrent_sqlite_access():
     for t in threads:
         t.join(timeout=10.0)
     assert errors == []
+
+
+def test_direct_search_first_year_stripping_and_ai_fallback():
+    from projectionist.core.requests import _extract_trailing_year
+
+    assert _extract_trailing_year("Kidnapped Elizabeth Smart 2026") == ("Kidnapped Elizabeth Smart", 2026)
+    assert _extract_trailing_year("Kidnapped: Elizabeth Smart (2026)") == ("Kidnapped: Elizabeth Smart", 2026)
+    assert _extract_trailing_year("Kidnapped: Elizabeth Smart") == ("Kidnapped: Elizabeth Smart", None)
+    assert _extract_trailing_year("1917") == ("1917", None)
+    assert _extract_trailing_year("Blade Runner 2049") == ("Blade Runner 2049", None)
+
+    # 1. Direct search with trailing year hits Overseerr first, sorts matching year first, and skips the LLM
+    overseerr = MagicMock(is_configured=True)
+    overseerr.search.return_value = [
+        {"id": 100, "mediaType": "movie", "title": "Kidnapped", "releaseDate": "2003-01-01"},
+        {"id": 1595481, "mediaType": "movie", "title": "Kidnapped: Elizabeth Smart", "releaseDate": "2026-01-20"},
+    ]
+    kernel, ch = build_test_kernel(overseerr=overseerr)
+    immediate: list[OutgoingMessage] = []
+    with patch("projectionist.core.requests.ai_session"), patch("projectionist.core.requests.read_movie") as mock_read:
+        kernel.handle_message(IncomingMessage("discord:user1", "Kidnapped Elizabeth Smart 2026"), reply=immediate.append)
+
+    overseerr.search.assert_called_once_with("Kidnapped Elizabeth Smart")
+    mock_read.assert_not_called()
+    assert ch.sent[-1][1].choices[0].label == "Kidnapped: Elizabeth Smart (2026) 🎬"
+
+    # 2. Empty direct search falls back to AI intent parsing and searches the resolved title
+    overseerr.search.reset_mock()
+    overseerr.search.side_effect = [
+        [],
+        [
+            {"id": 162, "mediaType": "movie", "title": "Edward Scissorhands", "releaseDate": "1990-12-07"},
+        ],
+    ]
+    ch.sent.clear()
+    with patch("projectionist.core.requests.ai_session"), patch("projectionist.core.requests.read_movie") as mock_read:
+        mock_read.return_value = MagicMock(title="Edward Scissorhands", year=1990)
+        kernel.handle_message(IncomingMessage("discord:user1", "movie with scissors for hands"), reply=immediate.append)
+
+    mock_read.assert_called_once()
+    assert overseerr.search.call_args_list[0].args == ("movie with scissors for hands",)
+    assert overseerr.search.call_args_list[1].args == ("Edward Scissorhands",)
+    assert ch.sent[-1][1].choices[0].label == "Edward Scissorhands (1990) 🎬"
+
+
+def test_media_requests_upsert_and_multi_sender_preservation(tmp_path):
+    from projectionist.db import Database, record_media_request
+
+    db = Database(tmp_path / "requests.db")
+    record_media_request(
+        db,
+        tmdb_id=603,
+        media_type="movie",
+        title="The Matrix",
+        sender="discord:user1",
+        role="user",
+        origin="chat",
+        requested_at="2026-01-01T00:00:00+00:00",
+    )
+    # Re-request by same sender updates title, role, origin, and requested_at
+    record_media_request(
+        db,
+        tmdb_id=603,
+        media_type="movie",
+        title="The Matrix (1999)",
+        sender="discord:user1",
+        role="admin",
+        origin="source_link",
+        requested_at="2026-01-02T00:00:00+00:00",
+    )
+    # Same media requested by a second sender keeps a separate row
+    record_media_request(
+        db,
+        tmdb_id=603,
+        media_type="movie",
+        title="The Matrix (1999)",
+        sender="telegram:u2",
+        role="user",
+        origin="chat",
+        requested_at="2026-01-03T00:00:00+00:00",
+    )
+
+    with db.connect() as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT tmdb_id, media_type, title, sender, role, origin, requested_at "
+                "FROM media_requests ORDER BY sender"
+            ).fetchall()
+        ]
+
+    assert rows == [
+        {
+            "tmdb_id": 603,
+            "media_type": "movie",
+            "title": "The Matrix (1999)",
+            "sender": "discord:user1",
+            "role": "admin",
+            "origin": "source_link",
+            "requested_at": "2026-01-02T00:00:00+00:00",
+        },
+        {
+            "tmdb_id": 603,
+            "media_type": "movie",
+            "title": "The Matrix (1999)",
+            "sender": "telegram:u2",
+            "role": "user",
+            "origin": "chat",
+            "requested_at": "2026-01-03T00:00:00+00:00",
+        },
+    ]
+
+    # A later collection import by the same sender must NOT downgrade 'chat' / 'source_link' to 'collection'
+    record_media_request(
+        db,
+        tmdb_id=603,
+        media_type="movie",
+        title="The Matrix (1999)",
+        sender="discord:user1",
+        role="admin",
+        origin="collection",
+        requested_at="2026-01-04T00:00:00+00:00",
+    )
+    record_media_request(
+        db,
+        tmdb_id=603,
+        media_type="movie",
+        title="The Matrix (1999)",
+        sender="telegram:u2",
+        role="user",
+        origin="collection",
+        requested_at="2026-01-05T00:00:00+00:00",
+    )
+    with db.connect() as conn:
+        after_coll = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT sender, origin, requested_at FROM media_requests ORDER BY sender"
+            ).fetchall()
+        ]
+    assert after_coll == [
+        {"sender": "discord:user1", "origin": "source_link", "requested_at": "2026-01-04T00:00:00+00:00"},
+        {"sender": "telegram:u2", "origin": "chat", "requested_at": "2026-01-05T00:00:00+00:00"},
+    ]
+
+
+def test_chat_requests_record_origin_role_and_skip_failures():
+    overseerr = MagicMock(is_configured=True)
+    overseerr.get_media_details.return_value = {"seasons": [{"seasonNumber": 1}]}
+    kernel, _ = build_test_kernel(overseerr=overseerr)
+    replies: list[OutgoingMessage] = []
+
+    # Movie request by user succeeds -> recorded with origin='chat', role='user'
+    overseerr.request_media.return_value = True
+    kernel.dialogs.set(
+        "discord:user1",
+        WAITING_CONFIRM,
+        {"options": {"1": {"tmdbId": 157336, "title": "Interstellar (2014)", "mediaType": "movie"}}},
+    )
+    kernel.handle_message(IncomingMessage("discord:user1", "1", is_button=True), reply=replies.append)
+
+    # TV request by admin succeeds -> recorded with origin='chat', role='admin'
+    kernel.dialogs.set(
+        "discord:admin1",
+        WAITING_SEASON,
+        {"tmdbId": 1396, "title": "Breaking Bad (2008)"},
+    )
+    kernel.handle_message(IncomingMessage("discord:admin1", "1", is_button=True), reply=replies.append)
+
+    # Failed movie request does NOT record a row
+    overseerr.request_media.return_value = False
+    kernel.dialogs.set(
+        "discord:user1",
+        WAITING_CONFIRM,
+        {"options": {"1": {"tmdbId": 999999, "title": "Already Requested (2025)", "mediaType": "movie"}}},
+    )
+    kernel.handle_message(IncomingMessage("discord:user1", "1", is_button=True), reply=replies.append)
+
+    # Failed TV request does NOT record a row
+    kernel.dialogs.set(
+        "discord:admin1",
+        WAITING_SEASON,
+        {"tmdbId": 888888, "title": "Failed Show (2025)"},
+    )
+    kernel.handle_message(IncomingMessage("discord:admin1", "1", is_button=True), reply=replies.append)
+
+    # DB write error does not break the user-facing request reply
+    overseerr.request_media.return_value = True
+    kernel.dialogs.set(
+        "discord:user1",
+        WAITING_CONFIRM,
+        {"options": {"1": {"tmdbId": 550, "title": "Fight Club (1999)", "mediaType": "movie"}}},
+    )
+    with patch("projectionist.core.requests.record_media_request", side_effect=RuntimeError("db locked")):
+        kernel.handle_message(IncomingMessage("discord:user1", "1", is_button=True), reply=replies.append)
+    assert "Requested *Fight Club (1999)*" in replies[-1].text
+
+    with kernel.db.connect() as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT tmdb_id, media_type, title, sender, role, origin "
+                "FROM media_requests ORDER BY tmdb_id"
+            ).fetchall()
+        ]
+
+    assert rows == [
+        {
+            "tmdb_id": 1396,
+            "media_type": "tv",
+            "title": "Breaking Bad (2008)",
+            "sender": "discord:admin1",
+            "role": "admin",
+            "origin": "chat",
+        },
+        {
+            "tmdb_id": 157336,
+            "media_type": "movie",
+            "title": "Interstellar (2014)",
+            "sender": "discord:user1",
+            "role": "user",
+            "origin": "chat",
+        },
+    ]

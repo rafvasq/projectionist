@@ -93,7 +93,7 @@ class ImdbSource:
         return SourceItem(title="Heat", year=1995, media_type="movie")
 ```
 
-`CollectionTracker` handles confirmation prompts, pre-resolved `tmdb_id` fast-paths, mixed movie and TV show collections (`allow_tv=True`), `Keep Forever` labels, and arrival updates automatically for any `SourceList`.
+`CollectionTracker` handles confirmation prompts, pre-resolved `tmdb_id` fast-paths, mixed movie and TV show collections (`allow_tv=True`), shared `media_requests` timestamps, and arrival updates automatically for any `SourceList`.
 
 ## Adding a chat channel
 

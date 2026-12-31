@@ -16,6 +16,7 @@ plugins:
     grace_days: 30
     max_deletions_per_run: 10
     max_age_days: 120
+    request_max_age_days: 240
     protect_tag: "Keep Forever"
     leaving_soon_row: true
     leaving_soon_limit: 25
@@ -43,13 +44,15 @@ plugins:
           last_watched_days_gte: 60
 ```
 
-Supported `when` conditions are `idle_days_gte`, `idle_days_lt`, `added_days_gte`, `added_days_lt`, `last_watched_days_gte`, and `last_watched_days_lt`. `idle_days` counts days since the later of when the item was added and when it was last watched (unwatched items treat `last_watched_days` as infinite).
+Supported `when` conditions are `idle_days_gte`, `idle_days_lt`, `added_days_gte`, `added_days_lt`, `last_watched_days_gte`, and `last_watched_days_lt`. `idle_days` counts days since the latest of when the item was added, when it was last watched, and when it was last requested or imported in a collection via `media_requests` (unwatched items treat `last_watched_days` as infinite).
+
+Without custom `rules`, items requested individually via chat or single source links use `request_max_age_days` (defaulting to `max(max_age_days, 240)`), while collection imports and external additions use `max_age_days` <Badge type="warning" text="unreleased" />.
 
 ## Protection rules
 
 An item is never flagged or deleted when any of these apply:
 
-- It carries a `Keep Forever` or `keep` Plex label (from `/keep`, from a list import, or added directly in Plex).
+- It carries a `Keep Forever` or `keep` Plex label (from `/keep` or added directly in Plex).
 - It carries a label or belongs to a Plex collection matching `protect_tag` (which accepts a single string or a list of names).
 
 Running `/keep <title>` on an item already queued in **Leaving Soon** rescues it from `flagged_movies` right away. Watching a queued item during its grace window also unqueues it on the next run if it no longer matches your retention rules.

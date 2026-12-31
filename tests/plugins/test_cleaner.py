@@ -355,3 +355,64 @@ def test_cleaner_include_tv_sonarr_deletion_and_sqlite_migration(tmp_path):
     ctx_tv = CommandContext(sender="telegram:admin", kernel=k_tv)
     leaving_out = k_tv.commands.dispatch("/leaving", ctx_tv).text  # type: ignore[union-attr]
     assert "📺 Idle Series (2021)" in leaving_out
+
+
+def test_cleaner_media_request_clock_and_single_request_threshold(tmp_path):
+    from projectionist.db import Database, get_media_request_summary, record_media_request
+
+    now = datetime(2026, 11, 24, 12, 0, tzinfo=timezone.utc)
+    db = Database(tmp_path / "cleaner_requests.db")
+
+    # Old movie already in Plex, but freshly imported as part of a collection 30 days ago -> clock restarts!
+    coll_recent = make_movie(ratingKey=1, title="CollRecent", tmdb_id=1001, added_at=now - timedelta(days=400))
+    # Collection movie imported 200 days ago -> flagged at 180d
+    coll_old = make_movie(ratingKey=2, title="CollOld", tmdb_id=1002, added_at=now - timedelta(days=200))
+    # External movie (no row in media_requests) added 200 days ago -> flagged at 180d
+    external_old = make_movie(ratingKey=3, title="ExternalOld", tmdb_id=1003, added_at=now - timedelta(days=200))
+    # Single chat request (user) idle 200 days -> protected until 240d
+    chat_user_200 = make_movie(ratingKey=4, title="ChatUser200", tmdb_id=1004, added_at=now - timedelta(days=200))
+    # Single source_link request (admin) idle 250 days -> flagged past 240d
+    link_admin_250 = make_movie(ratingKey=5, title="LinkAdmin250", tmdb_id=1005, added_at=now - timedelta(days=250))
+
+    record_media_request(
+        db, tmdb_id=1001, media_type="movie", title="CollRecent",
+        sender="telegram:admin", role="admin", origin="collection",
+        requested_at=(now - timedelta(days=30)).isoformat(),
+    )
+    record_media_request(
+        db, tmdb_id=1002, media_type="movie", title="CollOld",
+        sender="telegram:admin", role="admin", origin="collection",
+        requested_at=(now - timedelta(days=200)).isoformat(),
+    )
+    record_media_request(
+        db, tmdb_id=1004, media_type="movie", title="ChatUser200",
+        sender="discord:user1", role="user", origin="chat",
+        requested_at=(now - timedelta(days=200)).isoformat(),
+    )
+    record_media_request(
+        db, tmdb_id=1005, media_type="movie", title="LinkAdmin250",
+        sender="telegram:admin", role="admin", origin="source_link",
+        requested_at=(now - timedelta(days=250)).isoformat(),
+    )
+
+    summary = get_media_request_summary(db, media_type="movie")
+    assert summary[1001]["is_single_request"] is False
+    assert summary[1004]["is_single_request"] is True
+    assert summary[1005]["is_single_request"] is True
+
+    cfg = {"plugins": {"cleaner": {"enabled": True, "max_age_days": 180}}}
+    movies = [coll_recent, coll_old, external_old, chat_user_200, link_admin_250]
+    flags = flag_movies(movies, cfg, now=now, request_summary=summary)
+    assert [f.movie.ratingKey for f in flags] == [2, 3, 5]
+
+    # Custom `rules` still evaluate with the updated effective_start clock
+    cfg_rules = {
+        "plugins": {
+            "cleaner": {
+                "enabled": True,
+                "rules": [{"name": "idle_100", "when": {"idle_days_gte": 100}}],
+            }
+        }
+    }
+    flags_rules = flag_movies([coll_recent, coll_old], cfg_rules, now=now, request_summary=summary)
+    assert [f.movie.ratingKey for f in flags_rules] == [2]

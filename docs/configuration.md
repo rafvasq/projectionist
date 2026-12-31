@@ -182,6 +182,7 @@ plugins:
     grace_days: 30
     max_deletions_per_run: 10
     max_age_days: 120
+    request_max_age_days: 240
     protect_tag: "Keep Forever"
     leaving_soon_row: true
     leaving_soon_limit: 25

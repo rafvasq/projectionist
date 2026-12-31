@@ -87,6 +87,8 @@ plugins:
     max_deletions_per_run: 10
     # Without `rules`, a movie is flagged when nobody added or watched it for this many days:
     max_age_days: 120
+    # Longer idle window for single-movie requests sent via chat or source links (defaults to max(max_age_days, 240)):
+    # request_max_age_days: 240
     # Or define custom rules (idle_days, added_days, last_watched_days with _gte or _lt):
     # rules:
     #   - name: idle

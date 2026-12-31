@@ -16,6 +16,7 @@ from projectionist.core.answers import to_utc
 from projectionist.core.protection import is_movie_protected
 
 DEFAULT_MAX_AGE_DAYS = 120
+DEFAULT_REQUEST_MAX_AGE_DAYS = 240
 VALID_CONDITIONS = {
     "idle_days_gte",
     "idle_days_lt",
@@ -70,13 +71,28 @@ def load_rules(del_cfg: dict[str, Any]) -> list[tuple[str, dict[str, float]]]:
     return rules
 
 
-def _metrics(movie: MovieMeta, now: datetime) -> Optional[dict[str, float]]:
+def _metrics(
+    movie: MovieMeta,
+    now: datetime,
+    request_info: Optional[dict[str, Any]] = None,
+) -> Optional[dict[str, float]]:
     added = to_utc(movie.added_at)
     if added is None:
         return None
     viewed = to_utc(movie.last_viewed_at)
+    effective_start = max(added, viewed or added)
+    if request_info:
+        raw_req_at = request_info.get("latest_requested_at")
+        if isinstance(raw_req_at, str) and raw_req_at:
+            try:
+                raw_req_at = datetime.fromisoformat(raw_req_at)
+            except ValueError:
+                raw_req_at = None
+        req_at = to_utc(raw_req_at) if isinstance(raw_req_at, datetime) else None
+        if req_at is not None and req_at > effective_start:
+            effective_start = req_at
     return {
-        "idle_days": (now - max(added, viewed or added)).days,
+        "idle_days": (now - effective_start).days,
         "added_days": (now - added).days,
         "last_watched_days": (now - viewed).days if viewed else math.inf,
     }
@@ -112,20 +128,42 @@ def flag_movies(
     movies: list[MovieMeta],
     cfg: dict[str, Any],
     now: Optional[datetime] = None,
+    request_summary: Optional[dict[int, dict[str, Any]]] = None,
 ) -> list[Flag]:
     """Movies matching a retention rule, skipping any protected by label or collection."""
     del_cfg = cleaner_config(cfg)
+    has_custom_rules = del_cfg.get("rules") is not None
     rules = load_rules(del_cfg)
     now = now or datetime.now(timezone.utc)
+
+    base_days = float(del_cfg.get("max_age_days", DEFAULT_MAX_AGE_DAYS)) if not has_custom_rules else 0.0
+    if has_custom_rules:
+        req_days = 0.0
+    else:
+        raw_req_days = del_cfg.get("request_max_age_days")
+        if raw_req_days is None:
+            req_days = max(base_days, float(DEFAULT_REQUEST_MAX_AGE_DAYS))
+        else:
+            if not isinstance(raw_req_days, (int, float)) or isinstance(raw_req_days, bool) or raw_req_days < 0:
+                raise ValueError(f"request_max_age_days must be a non-negative number, got {raw_req_days!r}")
+            req_days = float(raw_req_days)
 
     flags: list[Flag] = []
     for movie in movies:
         if is_movie_protected(movie, cfg):
             continue
-        metrics = _metrics(movie, now)
+        req_info = (
+            request_summary.get(int(movie.tmdb_id))
+            if (request_summary is not None and movie.tmdb_id is not None)
+            else None
+        )
+        metrics = _metrics(movie, now, request_info=req_info)
         if metrics is None:
             continue
-        for name, when in rules:
+        active_rules = rules
+        if not has_custom_rules and req_info and req_info.get("is_single_request"):
+            active_rules = [("idle", {"idle_days_gte": req_days})]
+        for name, when in active_rules:
             if _matches(when, metrics):
                 flags.append(Flag(movie, name, _reason(when, metrics), int(metrics["idle_days"])))
                 break

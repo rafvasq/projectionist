@@ -53,6 +53,7 @@ All runtime state lives in `data/projectionist.db` with `journal_mode=WAL`, `for
 | Table | Purpose |
 | --- | --- |
 | `dialogs` | Active multi-turn prompts per sender with `expires_at` timestamps (default 30 minutes). |
+| `media_requests` <Badge type="warning" text="unreleased" /> | Successful media requests keyed by `(tmdb_id, media_type, sender)` with role, origin (`chat`, `source_link`, `collection`), and timestamp. |
 | `tracked_collections` | Imported Letterboxd collections with importer sender, protection, and pinning flags. |
 | `tracked_collection_items` | Individual TMDB items (`pending` vs `found_in_plex`) linked via `ON DELETE CASCADE`. |
 | `flagged_movies` | Cleaner grace-period queue storing `rating_key`, `tmdb_id`, `tvdb_id`, `media_type`, and `flagged_at`. |
@@ -64,6 +65,6 @@ All runtime state lives in `data/projectionist.db` with `journal_mode=WAL`, `for
 
 When Overseerr posts `MEDIA_AVAILABLE` to `/overseerr`, `app.py` verifies `Authorization` in constant time and emits a `MediaAvailable` event on `Kernel.events`:
 
-- If the TMDB ID matches a pending item in `tracked_collection_items`, `CollectionTracker` refreshes Plex, adds the newly arrived film to its Plex collection, applies `Keep Forever`, re-promotes the row on Plex Home, and sends arrival progress (`4/12 ready`) to the person who imported the list. Once every item in a list is in Plex, the tracking row prunes itself automatically.
+- If the TMDB ID matches a pending item in `tracked_collection_items`, `CollectionTracker` refreshes Plex, adds the newly arrived film to its Plex collection, re-promotes the row on Plex Home, and sends arrival progress (`4/12 ready`) to the person who imported the list. Once every item in a list is in Plex, the tracking row prunes itself automatically.
 - Otherwise, Projectionist broadcasts a general availability notice to all configured users.
 - A background `collections_sync` job also runs on startup and every 6 hours (`collections.sync_cron`) so downloads that finished while Overseerr or Projectionist was offline still reconcile cleanly.

@@ -49,9 +49,10 @@ def test_collection_tracker_sync_media_available_and_auto_pruning():
             "949": {"title": "Heat", "year": "1995", "mediaType": "movie", "status": "pending", "ratingKey": None},
             "11524": {"title": "Thief", "year": "1981", "mediaType": "movie", "status": "pending", "ratingKey": None},
         },
+        protect=True,
     )
 
-    # Sync matches Heat by TMDB ID and Thief by title, pins & protects, and prunes finished collection!
+    # Sync matches Heat by TMDB ID and Thief by title, honors explicit protect=True, and prunes finished collection!
     tracker.sync_tracked_collections()
     plex.add_to_collection.assert_called_once_with("Michael Mann", [10, 20], promote=True)
     plex.add_label.assert_called_once_with([10, 20], "Keep Forever")
@@ -136,3 +137,24 @@ def test_letterboxd_list_import_announcement_and_cross_channel_progress():
     assert "All 2 films in *Mann Classics*" in tg.sent[0][1].text
     assert dc.sent == [] and wa.sent == []
     assert kernel.tracker.list_tracked() == {}  # type: ignore[union-attr]
+
+    # Verify imported collections do not auto-apply Keep Forever labels
+    plex.add_label.assert_not_called()
+
+    # Verify media_requests recorded the single external link and BOTH collection items (already-in-Plex + newly requested)
+    # with a single shared requested_at timestamp for the collection import
+    with kernel.db.connect() as conn:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT tmdb_id, media_type, title, sender, role, origin, requested_at "
+                "FROM media_requests ORDER BY sender, tmdb_id"
+            ).fetchall()
+        ]
+
+    assert [(r["tmdb_id"], r["media_type"], r["title"], r["sender"], r["role"], r["origin"]) for r in rows] == [
+        (1538, "movie", "Collateral", "discord:user1", "user", "source_link"),
+        (949, "movie", "Heat", "telegram:admin1", "admin", "collection"),
+        (1538, "movie", "Collateral", "telegram:admin1", "admin", "collection"),
+    ]
+    assert rows[1]["requested_at"] == rows[2]["requested_at"]

@@ -21,7 +21,7 @@ from projectionist.clients.radarr import RadarrService
 from projectionist.clients.sonarr import SonarrService
 from projectionist.config import load_config
 from projectionist.core.models import ADMIN, OutgoingMessage, load_users, user_ids
-from projectionist.db import Database, get_db
+from projectionist.db import Database, get_db, get_media_request_summary
 from projectionist.plugins.cleaner.queue import (
     due_keys,
     load_flagged,
@@ -212,8 +212,19 @@ def _execute_cleaner(
         }
 
     now = datetime.now(timezone.utc)
+    movie_req_summary: Optional[dict[int, dict[str, Any]]] = None
+    tv_req_summary: Optional[dict[int, dict[str, Any]]] = None
     try:
-        flags = flag_movies(items, cfg, now=now)
+        movie_req_summary = get_media_request_summary(db, media_type="movie")
+        if shows:
+            tv_req_summary = get_media_request_summary(db, media_type="tv")
+    except Exception as exc:
+        logger.warning("Failed to load media request summary for cleaner: %s", exc)
+
+    try:
+        flags = flag_movies(list(movies), cfg, now=now, request_summary=movie_req_summary)
+        if shows:
+            flags += flag_movies(shows, cfg, now=now, request_summary=tv_req_summary)
     except ValueError as exc:
         logger.error("Invalid deletion rules: %s", exc)
         _send_admin_alert(f"Cleaner not run, fix deletion rules in config: {exc}", dispatcher, admins)

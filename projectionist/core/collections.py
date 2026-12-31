@@ -21,14 +21,18 @@ from projectionist.clients.overseerr import OverseerrService
 from projectionist.clients.plex import MovieMeta, PlexClient
 from projectionist.core.events import MediaAvailable
 from projectionist.core.models import (
+    ADMIN,
+    USER,
     Choice,
     OutgoingMessage,
     canonical_id,
     everyone_except,
     importer_or_admins,
+    load_users,
+    role_of,
 )
 from projectionist.core.protection import protect_keys
-from projectionist.db import Database, get_db
+from projectionist.db import Database, get_db, record_media_request
 from projectionist.sources.base import ListPermissionError, Source, SourceItem, SourceList
 
 if TYPE_CHECKING:
@@ -138,7 +142,7 @@ class CollectionTracker:
         title: str,
         sender: Optional[str],
         items: Dict[str, Dict[str, Any]],
-        protect: bool = True,
+        protect: bool = False,
         promote: bool = True,
         created_at: Optional[str] = None,
     ) -> None:
@@ -287,7 +291,7 @@ class CollectionTracker:
                         movie_keys_to_add,
                         promote=coll_data.get("promote", True),
                     )
-                    if coll_data.get("protect", True):
+                    if coll_data.get("protect", False):
                         protect_keys(client, movie_keys_to_add, coll_title, self.config)
                 except Exception as e:
                     logger.error("Error syncing movies to collection '%s': %s", coll_title, e)
@@ -300,7 +304,7 @@ class CollectionTracker:
                         promote=coll_data.get("promote", True),
                         library_name=tv_lib,
                     )
-                    if coll_data.get("protect", True):
+                    if coll_data.get("protect", False):
                         protect_keys(client, tv_keys_to_add, coll_title, self.config, library_name=tv_lib)
                 except Exception as e:
                     logger.error("Error syncing shows to collection '%s': %s", coll_title, e)
@@ -382,7 +386,7 @@ class CollectionTracker:
                             promote=coll_data.get("promote", True),
                             library_name=tv_lib,
                         )
-                        if coll_data.get("protect", True):
+                        if coll_data.get("protect", False):
                             protect_keys(client, [plex_item.ratingKey], coll_title, self.config, library_name=tv_lib)
                     else:
                         client.add_to_collection(
@@ -390,7 +394,7 @@ class CollectionTracker:
                             [plex_item.ratingKey],
                             promote=coll_data.get("promote", True),
                         )
-                        if coll_data.get("protect", True):
+                        if coll_data.get("protect", False):
                             protect_keys(client, [plex_item.ratingKey], coll_title, self.config)
                 except Exception as e:
                     logger.error("Error adding %d to collection '%s': %s", tmdb_id, coll_title, e)
@@ -426,6 +430,9 @@ class CollectionTracker:
         """
         client = self.plex if create_collection else None
         os_service = self.overseerr
+        norm_sender = canonical_id(sender) or sender
+        sender_role = role_of(norm_sender, load_users(self.config)) or USER
+        import_stamp = datetime.now(timezone.utc).isoformat()
 
         has_explicit_tv = any(
             (isinstance(it, SourceItem) and it.media_type == "tv")
@@ -546,6 +553,20 @@ class CollectionTracker:
                 else:
                     already_in_plex_movie_keys.append(plex_match.ratingKey)
                 already_in_plex_titles.append(movie_title)
+                if tmdb_id is not None:
+                    try:
+                        record_media_request(
+                            self.db,
+                            tmdb_id=int(tmdb_id),
+                            media_type=media_type,
+                            title=movie_title,
+                            sender=norm_sender,
+                            role=sender_role,
+                            origin="collection",
+                            requested_at=import_stamp,
+                        )
+                    except Exception as exc:
+                        logger.warning("Failed to record media request for tmdb_id=%s: %s", tmdb_id, exc)
                 if create_collection:
                     tracked_items[str(tmdb_id)] = {
                         "title": movie_title,
@@ -565,6 +586,19 @@ class CollectionTracker:
 
                 if success:
                     requested_titles.append(movie_title)
+                    try:
+                        record_media_request(
+                            self.db,
+                            tmdb_id=int(tmdb_id),
+                            media_type=media_type,
+                            title=movie_title,
+                            sender=norm_sender,
+                            role=sender_role,
+                            origin="collection",
+                            requested_at=import_stamp,
+                        )
+                    except Exception as exc:
+                        logger.warning("Failed to record media request for tmdb_id=%s: %s", tmdb_id, exc)
                 else:
                     skipped_titles.append(movie_title)
 
@@ -582,7 +616,6 @@ class CollectionTracker:
             if already_in_plex_movie_keys:
                 try:
                     client.add_to_collection(list_title, already_in_plex_movie_keys, promote=True)
-                    protect_keys(client, already_in_plex_movie_keys, list_title, self.config)
                 except Exception as e:
                     logger.error("Error adding existing movies to Plex collection '%s': %s", list_title, e)
 
@@ -590,7 +623,6 @@ class CollectionTracker:
                 tv_lib = _tv_library_name(client)
                 try:
                     client.add_to_collection(list_title, already_in_plex_tv_keys, promote=True, library_name=tv_lib)
-                    protect_keys(client, already_in_plex_tv_keys, list_title, self.config, library_name=tv_lib)
                 except Exception as e:
                     logger.error("Error adding existing shows to Plex collection '%s': %s", list_title, e)
 
@@ -599,7 +631,7 @@ class CollectionTracker:
                     title=list_title,
                     sender=sender,
                     items=tracked_items,
-                    protect=True,
+                    protect=False,
                     promote=True,
                 )
 
@@ -703,6 +735,19 @@ def handle_source_url(kernel: Kernel, source: Source, url: str, sender: str, is_
                 success = kernel.overseerr.request_media("tv", tmdb_id, seasons=[1])
             else:
                 success = kernel.overseerr.request_media("movie", tmdb_id)
+            if success:
+                try:
+                    record_media_request(
+                        kernel.db,
+                        tmdb_id=int(tmdb_id),
+                        media_type=media_type,
+                        title=title,
+                        sender=canonical_id(sender) or sender,
+                        role=ADMIN if is_admin else USER,
+                        origin="source_link",
+                    )
+                except Exception as exc:
+                    logger.warning("Failed to record media request for tmdb_id=%s: %s", tmdb_id, exc)
             msg = (
                 f"✅ Successfully requested *{title}* directly from {source.label}!"
                 if success

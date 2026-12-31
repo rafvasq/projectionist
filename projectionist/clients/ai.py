@@ -240,6 +240,9 @@ def read_movie(m: AISession, text: str) -> MovieIntent:
         "You are a movie concierge. Resolve the user's query (which may be a title or trivia like "
         "'the movie with the guy who has scissors for hands') to the exact official movie or TV show title "
         "and optional release year.\n"
+        "If the query already looks like a specific title, keep it verbatim instead of substituting a different "
+        "or older title. If the user specifies a year, preserve that year; otherwise use null unless the query "
+        "clearly identifies a specific release.\n"
         "Return JSON matching: {\"title\": \"Official Title\", \"year\": 1990} (use null for year if unspecified).\n\n"
         f"Query: {text}"
     )
