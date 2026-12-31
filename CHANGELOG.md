@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-31)
+
+### Request Tracking & Retention
+- **Core `media_requests` table**: Records successful media requests keyed by `(tmdb_id, media_type, sender)` with role, origin (`chat`, `source_link`, `collection`), and UTC timestamp without downgrading single-movie origins to `collection`.
+- **Shared collection retention clocks**: Imported collections record a shared `media_requests` timestamp across both already-in-Plex and newly requested titles so the entire list ages together under the cleaner. Collection imports default to `protect=False`.
+- **Two-tier cleaner retention**: Computes `idle_days` from the latest of `added_at`, `last_viewed_at`, and `media_requests.requested_at`. Single-movie adds via `chat` or `source_link` use `request_max_age_days` (default `max(max_age_days, 240)`), while collections and external additions use `max_age_days`.
+
+### Search
+- **Direct Overseerr search**: Searches Overseerr directly before falling back to AI intent parsing, extracts optional trailing release years, and instructs `read_movie` to keep specific titles verbatim and preserve explicit years.
+
 ## 1.1.0 (2026-12-18)
 
 ### Security & Hardening

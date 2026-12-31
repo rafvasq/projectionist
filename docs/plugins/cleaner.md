@@ -46,7 +46,7 @@ plugins:
 
 Supported `when` conditions are `idle_days_gte`, `idle_days_lt`, `added_days_gte`, `added_days_lt`, `last_watched_days_gte`, and `last_watched_days_lt`. `idle_days` counts days since the latest of when the item was added, when it was last watched, and when it was last requested or imported in a collection via `media_requests` (unwatched items treat `last_watched_days` as infinite).
 
-Without custom `rules`, items requested individually via chat or single source links use `request_max_age_days` (defaulting to `max(max_age_days, 240)`), while collection imports and external additions use `max_age_days` <Badge type="warning" text="unreleased" />.
+Without custom `rules`, items requested individually via chat or single source links use `request_max_age_days` (defaulting to `max(max_age_days, 240)`), while collection imports and external additions use `max_age_days` <Badge type="info" text="v1.2+" />.
 
 ## Protection rules
 

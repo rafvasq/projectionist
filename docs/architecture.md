@@ -53,7 +53,7 @@ All runtime state lives in `data/projectionist.db` with `journal_mode=WAL`, `for
 | Table | Purpose |
 | --- | --- |
 | `dialogs` | Active multi-turn prompts per sender with `expires_at` timestamps (default 30 minutes). |
-| `media_requests` <Badge type="warning" text="unreleased" /> | Successful media requests keyed by `(tmdb_id, media_type, sender)` with role, origin (`chat`, `source_link`, `collection`), and timestamp. |
+| `media_requests` <Badge type="info" text="v1.2+" /> | Successful media requests keyed by `(tmdb_id, media_type, sender)` with role, origin (`chat`, `source_link`, `collection`), and timestamp. |
 | `tracked_collections` | Imported Letterboxd collections with importer sender, protection, and pinning flags. |
 | `tracked_collection_items` | Individual TMDB items (`pending` vs `found_in_plex`) linked via `ON DELETE CASCADE`. |
 | `flagged_movies` | Cleaner grace-period queue storing `rating_key`, `tmdb_id`, `tvdb_id`, `media_type`, and `flagged_at`. |

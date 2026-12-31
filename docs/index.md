@@ -11,7 +11,7 @@ Everything runs inside a single Python daemon backed by SQLite in WAL mode.
 ## What's built in
 
 - **Conversational requests**: Ask by title or describe a plot. Pick from buttons on Telegram and Discord (or numbered replies on WhatsApp), select seasons for TV shows, and get pinged when Overseerr marks it available.
-- **Letterboxd collections**: Send a Letterboxd film or list URL. Projectionist requests missing titles, builds and pins the collection on Plex Home, records a shared `media_requests` timestamp for the list <Badge type="warning" text="unreleased" />, and tracks arrivals as downloads finish.
+- **Letterboxd collections**: Send a Letterboxd film or list URL. Projectionist requests missing titles, builds and pins the collection on Plex Home, records a shared `media_requests` timestamp for the list <Badge type="info" text="v1.2+" />, and tracks arrivals as downloads finish.
 - **Household roles**: Give friends or family `role: user` so they can request titles and get availability updates while keeping admin commands and list imports locked to `role: admin`.
 - **Optional plugins**: Turn on [`cleaner`](/plugins/cleaner), [`curator`](/plugins/curator), or [`digest`](/plugins/digest) independently in `config.yaml`.
 
